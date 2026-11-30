@@ -19,12 +19,25 @@ export async function criar(req, res) {
   if (!nome || !email || !senha || !cpf) {
     return res.status(400).json({ erro: "Campos obrigatórios" });
   }
+    if ([nome, email, senha, cpf].some((v) => typeof v !== "string")) {
+    return res.status(400).json({ erro: "Campos devem ser texto" });
+  }
+  if (nome.length > 120) {
+    return res.status(400).json({ erro: "Nome muito longo (máx. 120)" });
+  }
   if (await repo.buscarPorEmail(email)) {
     return res.status(409).json({ erro: "E-mail já cadastrado" });
   }
   const senhaHash = await bcrypt.hash(senha, 10);
-  const usuario = await repo.criar({ nome, email, senhaHash, cpf: cpf.replace(/\D/g, "") });
-  return res.status(201).json(usuario);
+  try {
+    const usuario = await repo.criar({ nome, email, senhaHash, cpf: cpf.replace(/\D/g, "") });
+    return res.status(201).json(usuario);
+  } catch (e) {
+    if (e.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ erro: "E-mail ou CPF já cadastrado" });
+    }
+    throw e;
+  }
 }
 
 export async function atualizar(req, res) {

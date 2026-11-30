@@ -1,6 +1,6 @@
 import usuarioRoutes from "./src/routes/usuario.routes.js";
 import authRoutes from "./src/routes/auth.routes.js";
-
+import pool from "./src/database/connection.js";
 import express from "express";
 import cors from "cors";
 const app = express();
@@ -25,6 +25,8 @@ app.get("/aluno/:matricula", (req, res) => {
   res.json({ matricula });
 });
 
+await pool.query("SELECT 1");
+console.log("MySQL conectado");
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
 });

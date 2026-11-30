@@ -1,38 +1,40 @@
+import pool from "../database/connection.js";
 import Usuario from "../models/usuario.model.js";
-
-const tabela = [];
-let proximoId = 1;
 
 export default {
   async listar() {
-    return tabela;
+    const [rows] = await pool.execute("SELECT * FROM usuarios ORDER BY id");
+    return rows.map(Usuario.fromRow);
   },
 
   async buscarPorId(id) {
-    return tabela.find((u) => u.id === id) ?? null;
+    const [rows] = await pool.execute("SELECT * FROM usuarios WHERE id = ?", [id]);
+    return rows[0] ? Usuario.fromRow(rows[0]) : null;
   },
 
   async buscarPorEmail(email) {
-    return tabela.find((u) => u.email === email) ?? null;
+    const [rows] = await pool.execute("SELECT * FROM usuarios WHERE email = ?", [email]);
+    return rows[0] ? Usuario.fromRow(rows[0]) : null;
   },
 
   async criar({ nome, email, senhaHash, cpf }) {
-    const u = new Usuario({ id: proximoId++, nome, email, senhaHash, cpf, criadoEm: new Date() });
-    tabela.push(u);
-    return u;
+    const [r] = await pool.execute(
+      "INSERT INTO usuarios (nome, email, senha_hash, cpf) VALUES (?, ?, ?, ?)",
+      [nome, email, senhaHash, cpf]
+    );
+    return this.buscarPorId(r.insertId);
   },
 
-  async atualizar(id, dados) {
-    const i = tabela.findIndex((u) => u.id === id);
-    if (i === -1) return null;
-    Object.assign(tabela[i], dados);
-    return tabela[i];
+  async atualizar(id, { nome, email, cpf }) {
+    await pool.execute(
+      "UPDATE usuarios SET nome = COALESCE(?, nome), email = COALESCE(?, email), cpf = COALESCE(?, cpf) WHERE id = ?",
+      [nome ?? null, email ?? null, cpf ?? null, id]
+    );
+    return this.buscarPorId(id);
   },
 
   async remover(id) {
-    const i = tabela.findIndex((u) => u.id === id);
-    if (i === -1) return false;
-    tabela.splice(i, 1);
-    return true;
+    const [r] = await pool.execute("DELETE FROM usuarios WHERE id = ?", [id]);
+    return r.affectedRows > 0;
   },
 };
