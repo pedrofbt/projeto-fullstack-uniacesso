@@ -39,7 +39,6 @@ export async function criar(req, res) {
     throw e;
   }
 }
-
 export async function atualizar(req, res) {
   const { nome, email, cpf } = req.body ?? {};
   const dados = {};
